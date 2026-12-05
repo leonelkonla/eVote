@@ -43,7 +43,7 @@ Für eVote verwenden wir einen modularen Monolithen mit einer DDD-orientierten S
 | Infrastructure | Implementiert die technische Speicherung über Repository-Schnittstellen | Repository speichert Teilnahme und Stimmzettel |
 | Qualitätssicherung| Testet und baut die Anwendung automatisiert| ... |
 
-	Grafische Darstelung im Diagrammenordner
+	Grafische Darstellung im Diagrammenordner
 	
 
 ### Was ist Git?
