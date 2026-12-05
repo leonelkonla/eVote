@@ -1,10 +1,12 @@
-package de.evote.stimmabgabe.domain;
+package de.evote.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
+
+import de.evote.domain.Stimmzettel;
 
 class StimmzettelTest {
 

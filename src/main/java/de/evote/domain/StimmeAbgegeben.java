@@ -1,4 +1,4 @@
-package domain;
+package de.evote.domain;
 
 import java.time.Instant;
 

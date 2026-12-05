@@ -1,9 +1,8 @@
-
-package de.evote.ergebnis;
+package de.evote.domain;
 
 import java.time.Instant;
 
-public record ErgebnisVeroeffentlicht(
+public record AbstimmungGeschlossen(
         String abstimmungId,
         Instant zeitpunkt
 ) {

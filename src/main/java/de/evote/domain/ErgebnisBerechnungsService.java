@@ -1,5 +1,5 @@
 
-package de.evote.ergebnis;
+package de.evote.domain;
 
 import java.util.List;
 import java.util.Map;

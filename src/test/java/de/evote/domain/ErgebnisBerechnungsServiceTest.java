@@ -1,5 +1,5 @@
 
-package de.evote.ergebnis;
+package de.evote.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -11,9 +11,9 @@ import java.time.Instant;
 
 import org.junit.jupiter.api.Test;
 
-import de.evote.ergebnis.AbstimmungGeschlossen;
-import de.evote.ergebnis.Abstimmungsergebnis;
-import de.evote.ergebnis.ErgebnisBerechnungsService;
+import de.evote.domain.AbstimmungGeschlossen;
+import de.evote.domain.Abstimmungsergebnis;
+import de.evote.domain.ErgebnisBerechnungsService;
 
 public class ErgebnisBerechnungsServiceTest {
 

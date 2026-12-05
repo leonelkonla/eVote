@@ -1,4 +1,4 @@
-package de.evote.stimmabgabe.domain;
+package de.evote.domain;
 
 public class Abstimmungsoption {
 
