@@ -1,5 +1,5 @@
 
-package de.eVote.ergebnis;
+package de.evote.ergebnis;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -8,8 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import java.util.Map;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
-import de.evote.ergebnis.Abstimmungsergebnis;
+
 import de.evote.ergebnis.AbstimmungGeschlossen;
+import de.evote.ergebnis.Abstimmungsergebnis;
 import de.evote.ergebnis.ErgebnisVeroeffentlicht;
 
 public class AbstimmungsergebnisTest {
