@@ -19,12 +19,12 @@
 - [Projektstruktur](#projektstruktur)
 - [Installation und Einrichtung](#installation-und-einrichtung)
 - [Build und Tests](#build-und-tests)
-- [Continuous Integration](#continuous-integration)
+- [Continuous Integration (CI)](#continuous-integration-ci)
 - [Entwicklung und Zusammenarbeit](#entwicklung-und-zusammenarbeit)
 - [Git-Grundlagen](#git-grundlagen)
 - [Dokumentation](#dokumentation)
 - [Projektstatus](#projektstatus)
-- [Beiträge im Team](#beiträge-im-team)
+- [Beitrag im Team](#beitrag-im-team)
 
 ---
 
@@ -282,15 +282,19 @@ Die Tests dienen insbesondere zur Überprüfung von:
 
 Die Testdateien befinden sich unter `src/test/java`.
 
-## Continuous Integration
+## Continuous Integration (CI)
 
-Für die automatisierte Qualitätssicherung verwenden wir GitHub Actions.
+Für das Projekt eVote wird GitHub Actions zur automatisierten Qualitätssicherung eingesetzt. Die Pipeline ist in .github/workflows/maven-ci.yml definiert.
 
-Der zentrale Workflow befindet sich unter:
+Auslösung: Der Workflow startet bei Pushes in das Repository sowie bei Pull Requests mit dem Zielbranch main.
 
-[.github/workflows/maven-ci.yml](.github/workflows/maven-ci.yml)
+Build- und Testprozess: GitHub Actions richtet eine Ubuntu-Umgebung mit Java 25 (Temurin) ein. Anschließend wird das Projekt über mvn -B clean verify kompiliert, getestet und paketiert. Maven verwendet dafür insbesondere JUnit 5 und das Maven Surefire Plugin.
 
-Der Maven-CI-Workflow wird bei Pushes sowie bei Pull Requests mit dem Zielbranch `main` ausgelöst.
+Automatisierte Tests: Die vorhandenen Domain-Tests prüfen unter anderem Abstimmungen, Abstimmungsoptionen, Abstimmungszeiträume, Stimmzettel und die Ergebnisberechnung. Beim lokalen Build am 08.12.2026 wurden 41 Tests erfolgreich ausgeführt.
+
+Zusammenarbeit: Änderungen werden in Entwicklungsbranches vorgenommen und über Pull Requests nach main integriert. Der Statuscheck build-and-test soll vor dem Merge erfolgreich sein. Zusätzlich sind Code-Reviews vorgesehen.
+
+Deployment: Ein automatisches Deployment ist bislang nicht implementiert. Die spätere Bereitstellung der Anwendung wird als separater CD-Prozess geplant.
 
 ### Ablauf des Workflows
 
@@ -594,7 +598,7 @@ Die Zahlen stellen eine Momentaufnahme des Entwicklungsbranches dar und werden d
 - Weiterentwicklung der Projektdokumentation.
 - Technische Absicherung des stabilen Main-Branches.
 
-## Beiträge im Team
+## Beitrag im Team
 
 Die Entwicklung von eVote erfolgt gemeinschaftlich im Rahmen des Semesterprojekts.
 
