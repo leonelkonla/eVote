@@ -1,21 +1,27 @@
-# Eclipse: lokale IDE-Einstellungen
+
+# ==========================================
+# eVote - Git Ignore
+# ==========================================
+
+# Eclipse - lokale IDE-Einstellungen
 .metadata/
 .project
 .classpath
 .settings/
 
-# Maven: Build-Ergebnisse (entstehen bei jedem Build neu)
+# Maven - Build-Ergebnisse
 target/
+bin/
 
-# macOS: Systemdateien vom Finder
+# Betriebssystem
 .DS_Store
+Thumbs.db
+Desktop.ini
 
 # Kompilierte Java-Dateien und Logs
 *.class
 *.log
 
-# Persönliche Notizen (nicht hochladen)
+# Persoenliche Notizen
 eVote_Aufgabe6_Implementierungsstrategie.md
-/bin/
-/src/
 Projektueberblick.md
