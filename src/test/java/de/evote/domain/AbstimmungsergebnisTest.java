@@ -2,16 +2,14 @@
 package de.evote.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import java.util.Map;
-import java.time.Instant;
-import org.junit.jupiter.api.Test;
 
-import de.evote.domain.AbstimmungGeschlossen;
-import de.evote.domain.Abstimmungsergebnis;
-import de.evote.domain.ErgebnisVeroeffentlicht;
+import java.time.Instant;
+import java.util.Map;
+
+import org.junit.jupiter.api.Test;
 
 public class AbstimmungsergebnisTest {
 
