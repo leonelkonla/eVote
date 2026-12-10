@@ -551,6 +551,7 @@ Die Projektdokumentation befindet sich zentral im Verzeichnis [`docs/`](docs/).
 | Übungsblatt | Dokumentation |
 |---|---|
 | Übungsblatt 03 | [Dokumentation anzeigen](docs/%C3%9Cbungsbl%C3%A4tter/%C3%9Cbungsblatt_03.md) |
+| Übungsblatt 02 | [Dokumentation anzeigen](docs/%C3%9Cbungsbl%C3%A4tter/%C3%9Cbungsblatt_02.md) |
 
 Die Dokumentation wird während der Entwicklung kontinuierlich ergänzt und aktualisiert.
 
