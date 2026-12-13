@@ -1,6 +1,7 @@
 package de.evote.domain;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
@@ -34,5 +35,25 @@ class AbstimmungszeitraumTest {
     @Test
     void zeitpunktVorBeginnWirdNichtEnthalten() {
         assertFalse(zeitraum.enthaelt(Instant.parse("2026-11-30T23:59:59Z")));
+    }
+
+    @Test
+    void beginnNachEndeWirdAbgelehnt() {
+        assertThrows(IllegalArgumentException.class, () -> new Abstimmungszeitraum(ENDE, BEGINN));
+    }
+
+    @Test
+    void beginnGleichEndeWirdAbgelehnt() {
+        assertThrows(IllegalArgumentException.class, () -> new Abstimmungszeitraum(BEGINN, BEGINN));
+    }
+
+    @Test
+    void fehlenderBeginnWirdAbgelehnt() {
+        assertThrows(IllegalArgumentException.class, () -> new Abstimmungszeitraum(null, ENDE));
+    }
+
+    @Test
+    void fehlendesEndeWirdAbgelehnt() {
+        assertThrows(IllegalArgumentException.class, () -> new Abstimmungszeitraum(BEGINN, null));
     }
 }
