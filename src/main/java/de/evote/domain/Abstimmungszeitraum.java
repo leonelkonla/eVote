@@ -12,6 +12,14 @@ public final class Abstimmungszeitraum {
         this.ende = ende;
     }
 
+    public Instant getBeginn() {
+        return beginn;
+    }
+
+    public Instant getEnde() {
+        return ende;
+    }
+
     // Beginn gehört zum Zeitraum, Ende nicht
     public boolean enthaelt(Instant zeitpunkt) {
         return !zeitpunkt.isBefore(beginn) && zeitpunkt.isBefore(ende);

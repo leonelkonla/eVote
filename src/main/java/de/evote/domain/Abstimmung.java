@@ -20,6 +20,31 @@ public class Abstimmung {
         this.zeitraum = zeitraum;
     }
 
+    public String getId() {
+        return id;
+    }
+
+    public String getTitel() {
+        return titel;
+    }
+
+    public String getBeschreibung() {
+        return beschreibung;
+    }
+
+    public Abstimmungsstatus getStatus() {
+        return status;
+    }
+
+    public Abstimmungszeitraum getZeitraum() {
+        return zeitraum;
+    }
+
+    // Nur lesende Kopie, damit Optionen nicht an optionHinzufuegen() vorbei geändert werden
+    public List<Abstimmungsoption> getOptionen() {
+        return List.copyOf(optionen);
+    }
+
     public void optionHinzufuegen(Abstimmungsoption option) {
         if (status != Abstimmungsstatus.ENTWURF) {
             throw new IllegalStateException("Optionen können nur im Entwurf hinzugefügt werden");

@@ -1,10 +1,12 @@
 package de.evote.domain;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -25,6 +27,36 @@ class AbstimmungTest {
     private void zweiOptionenHinzufuegen() {
         abstimmung.optionHinzufuegen(new Abstimmungsoption("ja", "Ja"));
         abstimmung.optionHinzufuegen(new Abstimmungsoption("nein", "Nein"));
+    }
+
+    @Test
+    void abstimmungLiefertDatenFuerDieUebersicht() {
+        assertEquals("a1", abstimmung.getId());
+        assertEquals("Neuer Spielplatz", abstimmung.getTitel());
+        assertEquals("Soll im Stadtpark ein Spielplatz gebaut werden?", abstimmung.getBeschreibung());
+        assertEquals(ENDE, abstimmung.getZeitraum().getEnde());
+    }
+
+    @Test
+    void neueAbstimmungIstImEntwurf() {
+        assertEquals(Abstimmungsstatus.ENTWURF, abstimmung.getStatus());
+    }
+
+    @Test
+    void hinzugefuegteOptionenSindSichtbar() {
+        zweiOptionenHinzufuegen();
+
+        assertEquals(List.of("ja", "nein"),
+                abstimmung.getOptionen().stream().map(Abstimmungsoption::getId).toList());
+    }
+
+    @Test
+    void optionenKoennenNichtVonAussenVeraendertWerden() {
+        zweiOptionenHinzufuegen();
+        abstimmung.starten();
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> abstimmung.getOptionen().add(new Abstimmungsoption("x", "Hintertür")));
     }
 
     @Test
