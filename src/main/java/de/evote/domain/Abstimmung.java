@@ -49,6 +49,9 @@ public class Abstimmung {
         if (status != Abstimmungsstatus.ENTWURF) {
             throw new IllegalStateException("Optionen können nur im Entwurf hinzugefügt werden");
         }
+        if (enthaeltOption(option.getId())) {
+            throw new IllegalArgumentException("Option mit ID " + option.getId() + " existiert bereits");
+        }
         optionen.add(option);
     }
 
@@ -71,7 +74,11 @@ public class Abstimmung {
     }
 
     public boolean pruefeStimmabgabe(String optionId, Instant zeitpunkt) {
-        return istAktiv(zeitpunkt) && optionen.stream().anyMatch(o -> o.getId().equals(optionId));
+        return istAktiv(zeitpunkt) && enthaeltOption(optionId);
+    }
+
+    private boolean enthaeltOption(String optionId) {
+        return optionen.stream().anyMatch(o -> o.getId().equals(optionId));
     }
 
     public boolean istAktiv(Instant zeitpunkt) {

@@ -60,6 +60,14 @@ class AbstimmungTest {
     }
 
     @Test
+    void optionMitVorhandenerIdWirdAbgelehnt() {
+        abstimmung.optionHinzufuegen(new Abstimmungsoption("ja", "Ja"));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> abstimmung.optionHinzufuegen(new Abstimmungsoption("ja", "Ja, bitte")));
+    }
+
+    @Test
     void neueAbstimmungIstNichtAktiv() {
         assertFalse(abstimmung.istAktiv(IM_ZEITRAUM));
     }
