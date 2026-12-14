@@ -99,14 +99,24 @@ class AbstimmungTest {
     void geschlosseneAbstimmungIstNichtAktiv() {
         zweiOptionenHinzufuegen();
         abstimmung.starten();
-        abstimmung.schliessen();
+        abstimmung.schliessen(IM_ZEITRAUM);
 
         assertFalse(abstimmung.istAktiv(IM_ZEITRAUM));
     }
 
     @Test
+    void schliessenLiefertEventAbstimmungGeschlossen() {
+        zweiOptionenHinzufuegen();
+        abstimmung.starten();
+
+        AbstimmungGeschlossen event = abstimmung.schliessen(NACH_ENDE);
+
+        assertEquals(new AbstimmungGeschlossen("a1", NACH_ENDE), event);
+    }
+
+    @Test
     void schliessenOhneStartWirdAbgelehnt() {
-        assertThrows(IllegalStateException.class, abstimmung::schliessen);
+        assertThrows(IllegalStateException.class, () -> abstimmung.schliessen(NACH_ENDE));
     }
 
     @Test

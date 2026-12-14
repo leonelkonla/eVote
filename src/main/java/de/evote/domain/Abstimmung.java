@@ -66,11 +66,13 @@ public class Abstimmung {
         status = Abstimmungsstatus.AKTIV;
     }
 
-    public void schliessen() {
+    // Das Event informiert die Ergebnisauswertung (siehe Bounded-Context-Diagramm)
+    public AbstimmungGeschlossen schliessen(Instant zeitpunkt) {
         if (status != Abstimmungsstatus.AKTIV) {
             throw new IllegalStateException("Nur eine aktive Abstimmung kann geschlossen werden");
         }
         status = Abstimmungsstatus.GESCHLOSSEN;
+        return new AbstimmungGeschlossen(id, zeitpunkt);
     }
 
     public boolean pruefeStimmabgabe(String optionId, Instant zeitpunkt) {
