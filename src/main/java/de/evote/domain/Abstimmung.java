@@ -20,9 +20,37 @@ public class Abstimmung {
         this.zeitraum = zeitraum;
     }
 
+    public String getId() {
+        return id;
+    }
+
+    public String getTitel() {
+        return titel;
+    }
+
+    public String getBeschreibung() {
+        return beschreibung;
+    }
+
+    public Abstimmungsstatus getStatus() {
+        return status;
+    }
+
+    public Abstimmungszeitraum getZeitraum() {
+        return zeitraum;
+    }
+
+    // Nur lesende Kopie, damit Optionen nicht an optionHinzufuegen() vorbei geändert werden
+    public List<Abstimmungsoption> getOptionen() {
+        return List.copyOf(optionen);
+    }
+
     public void optionHinzufuegen(Abstimmungsoption option) {
         if (status != Abstimmungsstatus.ENTWURF) {
             throw new IllegalStateException("Optionen können nur im Entwurf hinzugefügt werden");
+        }
+        if (enthaeltOption(option.getId())) {
+            throw new IllegalArgumentException("Option mit ID " + option.getId() + " existiert bereits");
         }
         optionen.add(option);
     }
@@ -38,15 +66,21 @@ public class Abstimmung {
         status = Abstimmungsstatus.AKTIV;
     }
 
-    public void schliessen() {
+    // Das Event informiert die Ergebnisauswertung (siehe Bounded-Context-Diagramm)
+    public AbstimmungGeschlossen schliessen(Instant zeitpunkt) {
         if (status != Abstimmungsstatus.AKTIV) {
             throw new IllegalStateException("Nur eine aktive Abstimmung kann geschlossen werden");
         }
         status = Abstimmungsstatus.GESCHLOSSEN;
+        return new AbstimmungGeschlossen(id, zeitpunkt);
     }
 
     public boolean pruefeStimmabgabe(String optionId, Instant zeitpunkt) {
-        return istAktiv(zeitpunkt) && optionen.stream().anyMatch(o -> o.getId().equals(optionId));
+        return istAktiv(zeitpunkt) && enthaeltOption(optionId);
+    }
+
+    private boolean enthaeltOption(String optionId) {
+        return optionen.stream().anyMatch(o -> o.getId().equals(optionId));
     }
 
     public boolean istAktiv(Instant zeitpunkt) {
