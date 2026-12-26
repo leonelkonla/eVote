@@ -1,7 +1,3 @@
-package de.evote.domain;
+package de.evote.domain.abstimmungsverwaltung;
 
-public enum Abstimmungsstatus {
-    ENTWURF,
-    AKTIV,
-    GESCHLOSSEN
-}
+public enum Abstimmungsstatus { ENTWURF, AKTIV, GESCHLOSSEN }

@@ -1,20 +1,17 @@
-package de.evote.domain;
+package de.evote.domain.abstimmungsverwaltung;
 
-public class Abstimmungsoption {
+import de.evote.domain.gemeinsam.Pruefung;
 
+public final class Abstimmungsoption {
     private final String id;
     private final String text;
-
     public Abstimmungsoption(String id, String text) {
-        this.id = id;
-        this.text = text;
+        this.id = Pruefung.text(id, "Options-ID");
+        this.text = Pruefung.text(text, "Optionstext");
+        if (this.text.length() > 200) {
+            throw new IllegalArgumentException("Optionstext ist zu lang");
+        }
     }
-
-    public String getId() {
-        return id;
-    }
-
-    public String getText() {
-        return text;
-    }
+    public String id() { return id; }
+    public String text() { return text; }
 }

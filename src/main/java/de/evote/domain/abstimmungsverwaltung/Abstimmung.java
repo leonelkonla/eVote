@@ -1,55 +1,81 @@
-package de.evote.domain;
+package de.evote.domain.abstimmungsverwaltung;
 
+import de.evote.domain.gemeinsam.DomaenenAusnahme;
+import de.evote.domain.gemeinsam.Pruefung;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
-public class Abstimmung {
-
+/** Aggregate root: the only place to change status, period and options. */
+public final class Abstimmung {
     private final String id;
+    private final String administratorId;
     private final String titel;
     private final String beschreibung;
     private Abstimmungsstatus status = Abstimmungsstatus.ENTWURF;
-    private final Abstimmungszeitraum zeitraum;
+    private Abstimmungszeitraum zeitraum;
     private final List<Abstimmungsoption> optionen = new ArrayList<>();
 
-    public Abstimmung(String id, String titel, String beschreibung, Abstimmungszeitraum zeitraum) {
-        this.id = id;
-        this.titel = titel;
-        this.beschreibung = beschreibung;
-        this.zeitraum = zeitraum;
+    public Abstimmung(String id, String administratorId, String titel, String beschreibung) {
+        this.id = Pruefung.text(id, "Abstimmungs-ID");
+        this.administratorId = Pruefung.text(administratorId, "Administrator-ID");
+        this.titel = Pruefung.text(titel, "Titel");
+        this.beschreibung = Pruefung.text(beschreibung, "Beschreibung");
+        if (this.titel.length() > 150) { throw new IllegalArgumentException("Titel zu lang"); }
     }
+    public String id() { return id; }
+    public String administratorId() { return administratorId; }
+    public String titel() { return titel; }
+    public String beschreibung() { return beschreibung; }
+    public Abstimmungsstatus status() { return status; }
+    public Abstimmungszeitraum zeitraum() { return zeitraum; }
+    public List<Abstimmungsoption> optionen() { return List.copyOf(optionen); }
 
+    public void zeitraumFestlegen(Abstimmungszeitraum wert) {
+        nurEntwurf();
+        this.zeitraum = Objects.requireNonNull(wert);
+    }
     public void optionHinzufuegen(Abstimmungsoption option) {
-        if (status != Abstimmungsstatus.ENTWURF) {
-            throw new IllegalStateException("Optionen können nur im Entwurf hinzugefügt werden");
+        nurEntwurf();
+        Objects.requireNonNull(option);
+        if (optionen.stream().anyMatch(o -> o.id().equals(option.id()) ||
+                o.text().equalsIgnoreCase(option.text()))) {
+            throw new DomaenenAusnahme("Option bereits vorhanden");
         }
         optionen.add(option);
     }
-
-    // Multiplizität 2..* im UML: ohne mindestens zwei Optionen kein Start
-    public void starten() {
-        if (status != Abstimmungsstatus.ENTWURF) {
-            throw new IllegalStateException("Nur ein Entwurf kann gestartet werden");
+    public void starten(Instant jetzt) {
+        Objects.requireNonNull(jetzt);
+        nurEntwurf();
+        if (zeitraum == null || optionen.size() < 2) {
+            throw new DomaenenAusnahme("Es werden ein Zeitraum und mindestens zwei Optionen benötigt");
         }
-        if (optionen.size() < 2) {
-            throw new IllegalStateException("Mindestens 2 Optionen erforderlich");
+        if (!jetzt.isBefore(zeitraum.ende())) {
+            throw new DomaenenAusnahme("Abstimmungszeitraum ist bereits abgelaufen");
         }
         status = Abstimmungsstatus.AKTIV;
     }
-
     public void schliessen() {
         if (status != Abstimmungsstatus.AKTIV) {
-            throw new IllegalStateException("Nur eine aktive Abstimmung kann geschlossen werden");
+            throw new DomaenenAusnahme("Nur aktive Abstimmungen dürfen geschlossen werden");
         }
         status = Abstimmungsstatus.GESCHLOSSEN;
     }
-
-    public boolean pruefeStimmabgabe(String optionId, Instant zeitpunkt) {
-        return istAktiv(zeitpunkt) && optionen.stream().anyMatch(o -> o.getId().equals(optionId));
+    public boolean istAktiv(Instant jetzt) {
+        return status == Abstimmungsstatus.AKTIV && zeitraum != null && zeitraum.enthaelt(jetzt);
     }
-
-    public boolean istAktiv(Instant zeitpunkt) {
-        return status == Abstimmungsstatus.AKTIV && zeitraum.enthaelt(zeitpunkt);
+    public void pruefeStimmabgabe(String optionId, Instant jetzt) {
+        if (!istAktiv(jetzt)) {
+            throw new DomaenenAusnahme("Abstimmung ist nicht im aktiven Abstimmungszeitraum");
+        }
+        if (optionId == null || optionen.stream().noneMatch(o -> o.id().equals(optionId))) {
+            throw new DomaenenAusnahme("Option gehört nicht zu dieser Abstimmung");
+        }
+    }
+    private void nurEntwurf() {
+        if (status != Abstimmungsstatus.ENTWURF) {
+            throw new DomaenenAusnahme("Änderungen sind nur im Entwurf erlaubt");
+        }
     }
 }

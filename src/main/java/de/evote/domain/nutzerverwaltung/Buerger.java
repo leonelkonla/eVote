@@ -1,7 +1,7 @@
-package de.evote.domain;
+package de.evote.domain.nutzerverwaltung;
 
 public final class Buerger extends Nutzer {
-    public Buerger(String id, String email, String passwortHash, boolean emailVerifiziert) {
-        super(id, email, passwortHash, emailVerifiziert);
+    public Buerger(String id, EmailAdresse email, String passwortHash) {
+        super(id, email, passwortHash, false);
     }
 }

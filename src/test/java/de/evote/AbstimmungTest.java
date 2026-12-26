@@ -1,111 +1,86 @@
-package de.evote.domain;
+package de.evote;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.time.Instant;
-
+import de.evote.domain.abstimmungsverwaltung.*;
+import de.evote.domain.gemeinsam.DomaenenAusnahme;
 import org.junit.jupiter.api.Test;
-
-import de.evote.domain.Abstimmung;
-import de.evote.domain.Abstimmungsoption;
-import de.evote.domain.Abstimmungszeitraum;
+import static org.junit.jupiter.api.Assertions.*;
 
 class AbstimmungTest {
-
-    private static final Instant BEGINN = Instant.parse("2026-12-01T00:00:00Z");
-    private static final Instant ENDE = Instant.parse("2026-12-31T00:00:00Z");
-    private static final Instant IM_ZEITRAUM = Instant.parse("2026-12-15T12:00:00Z");
-    private static final Instant NACH_ENDE = Instant.parse("2027-01-01T00:00:00Z");
-
-    private final Abstimmung abstimmung = new Abstimmung("a1", "Neuer Spielplatz",
-            "Soll im Stadtpark ein Spielplatz gebaut werden?", new Abstimmungszeitraum(BEGINN, ENDE));
-
-    private void zweiOptionenHinzufuegen() {
-        abstimmung.optionHinzufuegen(new Abstimmungsoption("ja", "Ja"));
-        abstimmung.optionHinzufuegen(new Abstimmungsoption("nein", "Nein"));
+    private Abstimmung neu() {
+        return new Abstimmung("a1", "admin", "Stadtpark", "Bürgerbefragung");
     }
-
-    @Test
-    void neueAbstimmungIstNichtAktiv() {
-        assertFalse(abstimmung.istAktiv(IM_ZEITRAUM));
+    @Test void neuerEntwurfHatKeinenZeitraumUndKeineOptionen() {
+        Abstimmung a = neu();
+        assertEquals(Abstimmungsstatus.ENTWURF, a.status());
+        assertTrue(a.optionen().isEmpty());
     }
-
-    @Test
-    void startenMitWenigerAlsZweiOptionenWirdAbgelehnt() {
-        abstimmung.optionHinzufuegen(new Abstimmungsoption("ja", "Ja"));
-
-        assertThrows(IllegalStateException.class, abstimmung::starten);
+    @Test void startOhneOptionenUndZeitraumScheitert() {
+        assertThrows(DomaenenAusnahme.class, () -> neu().starten(TestSzenario.JETZT));
     }
-
-    @Test
-    void gestarteteAbstimmungIstImZeitraumAktiv() {
-        zweiOptionenHinzufuegen();
-        abstimmung.starten();
-
-        assertTrue(abstimmung.istAktiv(IM_ZEITRAUM));
+    @Test void startMitNurEinerOptionScheitert() {
+        Abstimmung a = neu();
+        a.zeitraumFestlegen(new Abstimmungszeitraum(TestSzenario.JETZT.minusSeconds(1),
+                                                    TestSzenario.JETZT.plusSeconds(1)));
+        a.optionHinzufuegen(new Abstimmungsoption("ja", "Ja"));
+        assertThrows(DomaenenAusnahme.class, () -> a.starten(TestSzenario.JETZT));
     }
-
-    @Test
-    void gestarteteAbstimmungIstAusserhalbDesZeitraumsNichtAktiv() {
-        zweiOptionenHinzufuegen();
-        abstimmung.starten();
-
-        assertFalse(abstimmung.istAktiv(NACH_ENDE));
+    @Test void startMitZweiOptionenFunktioniert() {
+        Abstimmung a = vorbereitet();
+        a.starten(TestSzenario.JETZT);
+        assertEquals(Abstimmungsstatus.AKTIV, a.status());
     }
-
-    @Test
-    void geschlosseneAbstimmungIstNichtAktiv() {
-        zweiOptionenHinzufuegen();
-        abstimmung.starten();
-        abstimmung.schliessen();
-
-        assertFalse(abstimmung.istAktiv(IM_ZEITRAUM));
+    @Test void doppelteOptionsIdAbgelehnt() {
+        Abstimmung a = neu();
+        a.optionHinzufuegen(new Abstimmungsoption("ja", "Ja"));
+        assertThrows(DomaenenAusnahme.class,
+            () -> a.optionHinzufuegen(new Abstimmungsoption("ja", "Andere")));
     }
-
-    @Test
-    void schliessenOhneStartWirdAbgelehnt() {
-        assertThrows(IllegalStateException.class, abstimmung::schliessen);
+    @Test void doppelterOptionsTextAbgelehnt() {
+        Abstimmung a = neu();
+        a.optionHinzufuegen(new Abstimmungsoption("ja", "Ja"));
+        assertThrows(DomaenenAusnahme.class,
+            () -> a.optionHinzufuegen(new Abstimmungsoption("j2", "ja")));
     }
-
-    @Test
-    void optionHinzufuegenNachStartWirdAbgelehnt() {
-        zweiOptionenHinzufuegen();
-        abstimmung.starten();
-
-        assertThrows(IllegalStateException.class,
-                () -> abstimmung.optionHinzufuegen(new Abstimmungsoption("vielleicht", "Vielleicht")));
+    @Test void nachStartKeineNeueOption() {
+        Abstimmung a = vorbereitet();
+        a.starten(TestSzenario.JETZT);
+        assertThrows(DomaenenAusnahme.class,
+            () -> a.optionHinzufuegen(new Abstimmungsoption("d", "Vielleicht")));
     }
-
-    @Test
-    void stimmabgabeFuerVorhandeneOptionImZeitraumIstGueltig() {
-        zweiOptionenHinzufuegen();
-        abstimmung.starten();
-
-        assertTrue(abstimmung.pruefeStimmabgabe("ja", IM_ZEITRAUM));
+    @Test void nachStartKeineZeitAenderung() {
+        Abstimmung a = vorbereitet();
+        a.starten(TestSzenario.JETZT);
+        assertThrows(DomaenenAusnahme.class,
+            () -> a.zeitraumFestlegen(new Abstimmungszeitraum(TestSzenario.JETZT,
+                    TestSzenario.JETZT.plusSeconds(1))));
     }
-
-    @Test
-    void stimmabgabeFuerUnbekannteOptionIstUngueltig() {
-        zweiOptionenHinzufuegen();
-        abstimmung.starten();
-
-        assertFalse(abstimmung.pruefeStimmabgabe("vielleicht", IM_ZEITRAUM));
+    @Test void erneuterStartUngueltig() {
+        Abstimmung a = vorbereitet(); a.starten(TestSzenario.JETZT);
+        assertThrows(DomaenenAusnahme.class, () -> a.starten(TestSzenario.JETZT));
     }
-
-    @Test
-    void stimmabgabeVorDemStartIstUngueltig() {
-        zweiOptionenHinzufuegen();
-
-        assertFalse(abstimmung.pruefeStimmabgabe("ja", IM_ZEITRAUM));
+    @Test void optionAusAndererAbstimmungUngueltig() {
+        Abstimmung a = vorbereitet(); a.starten(TestSzenario.JETZT);
+        assertThrows(DomaenenAusnahme.class, () -> a.pruefeStimmabgabe("falsch", TestSzenario.JETZT));
     }
-
-    @Test
-    void stimmabgabeNachDemEndeIstUngueltig() {
-        zweiOptionenHinzufuegen();
-        abstimmung.starten();
-
-        assertFalse(abstimmung.pruefeStimmabgabe("ja", NACH_ENDE));
+    @Test void startNachFristUngueltig() {
+        Abstimmung a = vorbereitet();
+        assertThrows(DomaenenAusnahme.class,
+            () -> a.starten(TestSzenario.JETZT.plusSeconds(3600)));
+    }
+    @Test void geschlossenLehntStimmenAb() {
+        Abstimmung a = vorbereitet(); a.starten(TestSzenario.JETZT); a.schliessen();
+        assertEquals(Abstimmungsstatus.GESCHLOSSEN, a.status());
+        assertThrows(DomaenenAusnahme.class, () -> a.pruefeStimmabgabe("ja", TestSzenario.JETZT));
+    }
+    @Test void nurAktivKannSchliessen() {
+        assertThrows(DomaenenAusnahme.class, () -> neu().schliessen());
+    }
+    private Abstimmung vorbereitet() {
+        Abstimmung a = neu();
+        a.zeitraumFestlegen(new Abstimmungszeitraum(
+            TestSzenario.JETZT.minusSeconds(3600), TestSzenario.JETZT.plusSeconds(3600)));
+        a.optionHinzufuegen(new Abstimmungsoption("ja", "Ja"));
+        a.optionHinzufuegen(new Abstimmungsoption("nein", "Nein"));
+        return a;
     }
 }

@@ -1,38 +1,45 @@
-package de.evote.domain;
+package de.evote;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.time.Instant;
-
+import de.evote.domain.abstimmungsverwaltung.Abstimmungszeitraum;
 import org.junit.jupiter.api.Test;
-
-import de.evote.domain.Abstimmungszeitraum;
+import java.time.Instant;
+import static org.junit.jupiter.api.Assertions.*;
 
 class AbstimmungszeitraumTest {
-
-    private static final Instant BEGINN = Instant.parse("2026-12-01T00:00:00Z");
-    private static final Instant ENDE = Instant.parse("2026-12-31T00:00:00Z");
-
-    private final Abstimmungszeitraum zeitraum = new Abstimmungszeitraum(BEGINN, ENDE);
-
-    @Test
-    void zeitpunktInnerhalbWirdEnthalten() {
-        assertTrue(zeitraum.enthaelt(Instant.parse("2026-12-15T12:00:00Z")));
+    final Instant start = Instant.parse("2026-11-02T10:00:00Z");
+    final Instant ende = Instant.parse("2026-11-02T18:00:00Z");
+    @Test void akzeptiertGueltigenZeitraum() {
+        var z = new Abstimmungszeitraum(start, ende);
+        assertEquals(start, z.beginn()); assertEquals(ende, z.ende());
     }
-
-    @Test
-    void beginnGehoertZumZeitraum() {
-        assertTrue(zeitraum.enthaelt(BEGINN));
+    @Test void endeVorBeginnUngueltig() {
+        assertThrows(IllegalArgumentException.class, () -> new Abstimmungszeitraum(ende, start));
     }
-
-    @Test
-    void endeGehoertNichtZumZeitraum() {
-        assertFalse(zeitraum.enthaelt(ENDE));
+    @Test void endeGleichBeginnUngueltig() {
+        assertThrows(IllegalArgumentException.class, () -> new Abstimmungszeitraum(start, start));
     }
-
-    @Test
-    void zeitpunktVorBeginnWirdNichtEnthalten() {
-        assertFalse(zeitraum.enthaelt(Instant.parse("2026-11-30T23:59:59Z")));
+    @Test void nullBeginnUngueltig() {
+        assertThrows(NullPointerException.class, () -> new Abstimmungszeitraum(null, ende));
+    }
+    @Test void nullEndeUngueltig() {
+        assertThrows(NullPointerException.class, () -> new Abstimmungszeitraum(start, null));
+    }
+    @Test void beginnIstInklusiv() {
+        assertTrue(new Abstimmungszeitraum(start, ende).enthaelt(start));
+    }
+    @Test void endeIstExklusiv() {
+        assertFalse(new Abstimmungszeitraum(start, ende).enthaelt(ende));
+    }
+    @Test void punktDavorUndDanachUngueltig() {
+        var z = new Abstimmungszeitraum(start, ende);
+        assertFalse(z.enthaelt(start.minusNanos(1)));
+        assertFalse(z.enthaelt(ende.plusNanos(1)));
+    }
+    @Test void innenGueltig() {
+        assertTrue(new Abstimmungszeitraum(start, ende).enthaelt(start.plusNanos(1)));
+    }
+    @Test void nullZeitpunktUngueltig() {
+        assertThrows(NullPointerException.class,
+            () -> new Abstimmungszeitraum(start, ende).enthaelt(null));
     }
 }

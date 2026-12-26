@@ -1,24 +1,14 @@
-package de.evote.domain;
+package de.evote.domain.stimmabgabe;
 
+import de.evote.domain.gemeinsam.Pruefung;
 import java.time.Instant;
+import java.util.Objects;
 
-public class Teilnahme {
-
-    private final String buergerId;
-    private final String abstimmungId;
-    private final Instant teilgenommenAm;
-
-    public Teilnahme(String buergerId, String abstimmungId, Instant teilgenommenAm) {
-        this.buergerId = buergerId;
-        this.abstimmungId = abstimmungId;
-        this.teilgenommenAm = teilgenommenAm;
-    }
-
-    public String getBuergerId() {
-        return buergerId;
-    }
-
-    public String getAbstimmungId() {
-        return abstimmungId;
+/** Contains voter identity but no selected option. */
+public record Teilnahme(String buergerId, String abstimmungId, Instant teilgenommenAm) {
+    public Teilnahme {
+        buergerId = Pruefung.text(buergerId, "Bürger-ID");
+        abstimmungId = Pruefung.text(abstimmungId, "Abstimmungs-ID");
+        Objects.requireNonNull(teilgenommenAm);
     }
 }

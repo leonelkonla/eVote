@@ -1,26 +1,12 @@
-package de.evote.domain;
+package de.evote.domain.stimmabgabe;
 
-import java.time.Instant;
+import de.evote.domain.gemeinsam.Pruefung;
 
-public class Stimmzettel {
-
-    private final String id;
-    private final String abstimmungId;
-    private final String optionId;
-    private final Instant abgegebenAm;
-
-    public Stimmzettel(String id, String abstimmungId, String optionId, Instant abgegebenAm) {
-        this.id = id;
-        this.abstimmungId = abstimmungId;
-        this.optionId = optionId;
-        this.abgegebenAm = abgegebenAm;
-    }
-
-    public String getOptionId() {
-        return optionId;
-    }
-
-    public String getAbstimmungId() {
-        return abstimmungId;
+/** Intentionally does not store a voter ID; linkage via timing may still be possible. */
+public record Stimmzettel(String id, String abstimmungId, String optionId) {
+    public Stimmzettel {
+        id = Pruefung.text(id, "Stimmzettel-ID");
+        abstimmungId = Pruefung.text(abstimmungId, "Abstimmungs-ID");
+        optionId = Pruefung.text(optionId, "Options-ID");
     }
 }
