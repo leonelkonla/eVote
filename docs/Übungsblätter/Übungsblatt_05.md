@@ -348,3 +348,14 @@ Das LLM half bei der Auswahl der Webtechnologie, der Rollen-/Formularaufteilung,
 
 Die Benutzeroberfläche ist ausschließlich eine **lokale, nicht produktionsreife Hochschul-Demo**. Echte Bürgeridentifizierung, kryptographisch/verfahrensrechtlich gesichertes Wahlgeheimnis, TLS, Datenpersistenz, CSRF-/Missbrauchsbegrenzung und ein vollständiger Admin-Workflow fehlen. Admin-Erstellen/Schließen besteht aus mehreren Service-Aufrufen; bei einem Zwischenfehler können Teilschritte bereits umgesetzt sein. Die Laufzeitdaten liegen nur im RAM und gehen bei Neustart verloren.
 
+## Aufgabe 5 – die Reflexion über den LLM-Einsatz
+
+
+Die Codequalität kann nicht allein anhand eines erfolgreichen Builds oder einzelner Kennzahlen bewertet werden. Die Analyse mit Maven und PMD ergab keine Regelverletzungen im aktivierten Regelwerk; auch CPD meldete keine Duplikate oberhalb seiner Erkennungsschwelle. Trotzdem zeigten die manuell ermittelten Metriken mögliche Verbesserungsbereiche: Beispielsweise besitzen zwei Application Services sechs beziehungsweise acht Konstruktorparameter. Das kann auf stärkere Kopplung hinweisen, ist aber nicht automatisch ein Architekturfehler.
+
+Besonders hilfreich war die Messung der Testabdeckung mit JaCoCo. Mit 83 % Anweisungsabdeckung, etwa 86 % Zeilenabdeckung und 72 % Zweigabdeckung wurde deutlich, dass die Tests große Teile des Codes erreichen, jedoch nicht alle Entscheidungswege. Auffällig war insbesondere die Zweigabdeckung der Infrastruktur von 50 %. Daraus habe ich abgeleitet, dass zusätzliche Tests gezielt fehlende Fehler- und Randfälle behandeln sollten. Solche Tests wurden zunächst vorgeschlagen, aber noch nicht vollständig umgesetzt.
+
+Das LLM unterstützte mich vor allem bei der Interpretation der Metriken, der Priorisierung möglicher technischer Schulden und der Entwicklung von Testideen. Bei der Frontend-Erweiterung half es außerdem, eine einfache HTML-/JavaScript-Oberfläche mit den bestehenden Java-Application-Services zu verbinden und die Änderungen in die vorhandene Projektarchitektur einzuordnen. Die Oberfläche konnte anschließend im Browser angezeigt werden.
+
+Gleichzeitig wurde deutlich, dass KI-Vorschläge überprüft werden müssen: Eine empfohlene Eclipse-Plugin-Installation führte zu einem Abhängigkeitskonflikt. Die Umstellung auf Maven-basierte Analyse war für mein Projekt zuverlässiger. Mein Fazit ist deshalb, dass Metriken objektive Anhaltspunkte liefern und ein LLM die Entwicklung beschleunigen kann, die fachliche Bewertung, praktische Prüfung und Verantwortung für Änderungen aber bei mir bleiben.
+
