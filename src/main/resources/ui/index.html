@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>eVote – Bürgerbefragungen (Lehr-Demo)</title>
+  <style>
+    :root{font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:#14253b;background:#f4f7fb}
+    *{box-sizing:border-box}body{margin:0}header{background:#11345b;color:white;padding:2rem max(1.5rem,calc((100vw - 1060px)/2))}
+    header h1{margin:0;font-size:2rem}header p{margin:.5rem 0 0;color:#dcebf7}main{max-width:1060px;margin:2rem auto;padding:0 1.5rem}
+    .cols{display:grid;grid-template-columns: minmax(0,320px) minmax(0,1fr);gap:1.5rem;align-items:start}
+    section,.poll{background:#fff;border:1px solid #d5deea;border-radius:12px;padding:1.25rem;margin-bottom:1.5rem;box-shadow:0 1px 5px #14253b0a}
+    h2{margin:.15rem 0 .75rem;font-size:1.25rem}h3{margin:.1rem 0 .4rem}p.small,.meta{font-size:.875rem;color:#4b617a}
+    label{display:block;font-weight:600;margin:.8rem 0 .2rem}input,textarea,button{font:inherit}input,textarea{width:100%;padding:.55rem .65rem;border:1px solid #9faec0;border-radius:7px}
+    button{border:0;border-radius:7px;padding:.65rem .95rem;background:#1262a3;color:white;font-weight:650;cursor:pointer;margin:.6rem .5rem .3rem 0}
+    button.secondary{background:#e8eff7;color:#143a61}button:disabled{background:#d7e0ea;color:#536879;cursor:not-allowed}
+    button:focus-visible,input:focus-visible{outline:3px solid #d19b28;outline-offset:2px}
+    .note{padding:.75rem;border-radius:8px;background:#eef5ff;font-size:.9rem}.notice{padding:.75rem;margin:.5rem 0 1.5rem;border-radius:8px;background:#e8f4eb}
+    .error{background:#fde9e8;color:#8f1f20}.option{display:flex;align-items:center;gap:.5rem;padding:.4rem 0}.option input{width:auto;margin:0}
+    .meta{margin:.2rem 0 .85rem}.tag{display:inline-block;padding:.1rem .5rem;background:#e8eff7;border-radius:5px;font-weight:650}
+    .hidden{display:none!important}.count{font-weight:bold;font-variant-numeric:tabular-nums}footer{max-width:1060px;padding:0 1.5rem;margin:0 auto 2rem;color:#4b617a;font-size:.88rem}
+    @media(max-width:750px){.cols{grid-template-columns:1fr}main{margin:1rem auto}header{padding:1.25rem}}
+  </style>
+</head>
+<body>
+  <header><h1>eVote</h1><p>Bürgerbefragungen transparent gestalten · Hochschul-Demonstration</p></header>
+  <main>
+    <div class="note"><strong>Nur Lehr-Prototyp.</strong> Keine offizielle Wahlplattform. Bürgeridentität, Wahlgeheimnis und dauerhafte Speicherung sind nicht produktionsreif umgesetzt.</div>
+    <p id="status" class="notice" role="status" aria-live="polite">Anwendung wird geladen …</p>
+    <div class="cols">
+      <div>
+        <section>
+          <h2>Anmelden</h2>
+          <p class="small">Demo Bürger: buerger@evote.example, Demo Admin: admin@evote.example<br>Passwort: DemoPasswort123!</p>
+          <form id="loginForm">
+            <label for="email">E-Mail</label><input id="email" name="email" type="email" required autocomplete="username">
+            <label for="passwort">Passwort</label><input id="passwort" name="passwort" type="password" required autocomplete="current-password">
+            <button type="submit">Anmelden</button><button type="button" class="secondary" id="logout">Abmelden</button>
+          </form>
+          <p id="session" class="small">Nicht angemeldet</p>
+        </section>
+        <section id="adminPanel" class="hidden">
+          <h2>Administration</h2>
+          <p class="small">Neue Befragung erstellen und direkt starten.</p>
+          <form id="adminForm">
+            <label for="titel">Titel</label><input id="titel" required maxlength="150">
+            <label for="beschreibung">Beschreibung</label><textarea id="beschreibung" rows="2" required></textarea>
+            <label for="option1">Option 1</label><input id="option1" value="Ja" required maxlength="200">
+            <label for="option2">Option 2</label><input id="option2" value="Nein" required maxlength="200">
+            <label for="dauer">Laufzeit (Minuten)</label><input id="dauer" type="number" value="60" min="1" max="10080" required>
+            <button type="submit">Befragung erstellen</button>
+          </form>
+        </section>
+      </div>
+      <div>
+        <section>
+          <h2>Abstimmungen</h2><p class="small">Ergebnisse sind erst nach Abschluss und ausdrücklicher Freigabe sichtbar.</p>
+          <button type="button" class="secondary" id="refresh">Liste aktualisieren</button>
+          <div id="polls"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer>eVote · Moderne Softwareentwicklung · Übung 5 – MET &amp; CCD · lokale Web-Demo</footer>
+<script>
+  'use strict';
+  let token = null;
+  let rolle = null;
+  const $ = id => document.getElementById(id);
+  function meldung(text, fehler=false){const e=$('status');e.textContent=text;e.classList.toggle('error',fehler)}
+  async function api(pfad, methode='GET', werte=null, auth=false){
+    const headers = {};
+    if(auth && token) headers.Authorization = 'Bearer ' + token;
+    let body;
+    if(werte){headers['Content-Type']='application/x-www-form-urlencoded';body=new URLSearchParams(werte)}
+    const response=await fetch(pfad,{method:methode,headers,body,cache:'no-store'});
+    const json=await response.json();
+    if(!response.ok) throw new Error(json.fehler || `HTTP ${response.status}`);
+    return json;
+  }
+  function element(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=String(text);if(cls)e.className=cls;return e}
+  async function lade(){
+    const daten=await api('/api/abstimmungen');
+    const container=$('polls');container.replaceChildren();
+    if(daten.length===0) container.append(element('p','Keine Befragungen vorhanden.'));
+    for(const a of daten){
+      const artikel=element('article',null,'poll');
+      artikel.append(element('h3',a.titel));
+      artikel.append(element('p',a.beschreibung));
+      const info=element('p',null,'meta');info.append(element('span',a.status,'tag'));
+      info.append(document.createTextNode(a.abstimmbar ? ' · Abstimmung möglich' : ' · Nicht abstimmbar'));
+      artikel.append(info);
+      if(a.abstimmbar){
+        const f=element('form');
+        const gruppe=`stimme_${a.id}`;
+        for(const [index,o] of a.optionen.entries()){
+          const label=element('label',null,'option');
+          const radio=element('input');radio.type='radio';radio.name=gruppe;radio.value=o.id;radio.required=true;
+          if(index===0)radio.checked=true;
+          label.append(radio,document.createTextNode(o.text));f.append(label);
+        }
+        const b=element('button','Stimme abgeben');b.type='submit';b.disabled=rolle!=='BUERGER';f.append(b);
+        f.addEventListener('submit',async e=>{
+          e.preventDefault();const choice=f.querySelector('input:checked');
+          if(!choice)return meldung('Bitte Option auswählen.',true);
+          b.disabled=true;
+          try{const r=await api('/api/stimmen','POST',{abstimmungId:a.id,optionId:choice.value},true);meldung(r.meldung)}
+          catch(err){meldung(err.message,true)}finally{b.disabled=rolle!=='BUERGER'}
+        });
+        artikel.append(f);
+      }
+      if(a.status==='GESCHLOSSEN'){
+        const b=element('button','Ergebnisse anzeigen','secondary');
+        b.onclick=async()=>{
+          try{const r=await api('/api/ergebnisse?'+new URLSearchParams({abstimmungId:a.id}));
+            const liste=element('ul');for(const opt of a.optionen){liste.append(element('li',`${opt.text}: ${r.stimmenJeOption[opt.id]||0}`))}
+            const alte=artikel.querySelector('.ergebnis');if(alte)alte.remove();
+            const e=element('div',null,'ergebnis');e.append(element('p',`Gesamtstimmen: ${r.gesamtstimmen}`),liste);artikel.append(e);
+            meldung('Veröffentlichtes Ergebnis geladen');
+          }catch(err){meldung(err.message,true)}
+        };
+        artikel.append(b);
+      }
+      if(rolle==='ADMIN' && a.status==='AKTIV'){
+        const b=element('button','Schließen & Ergebnis freigeben');
+        b.onclick=async()=>{
+          b.disabled=true;
+          try{await api('/api/admin/schliessen','POST',{abstimmungId:a.id},true);meldung('Abstimmung geschlossen und Ergebnis freigegeben');await lade()}
+          catch(err){meldung(err.message,true)}finally{b.disabled=false}
+        };artikel.append(b);
+      }
+      container.append(artikel);
+    }
+  }
+  $('loginForm').onsubmit=async e=>{
+    e.preventDefault();
+    try{const r=await api('/api/login','POST',{email:$('email').value,passwort:$('passwort').value});
+      token=r.token;rolle=r.rolle;$('session').textContent='Angemeldet als '+rolle;
+      $('adminPanel').classList.toggle('hidden',rolle!=='ADMIN');$('passwort').value='';
+      meldung('Anmeldung erfolgreich');await lade();
+    }catch(err){meldung(err.message,true)}
+  };
+  $('logout').onclick=()=>{token=null;rolle=null;$('adminPanel').classList.add('hidden');$('session').textContent='Nicht angemeldet';meldung('Lokal abgemeldet');lade().catch(e=>meldung(e.message,true))};
+  $('refresh').onclick=()=>lade().then(()=>meldung('Liste aktualisiert')).catch(e=>meldung(e.message,true));
+  $('adminForm').onsubmit=async e=>{
+    e.preventDefault();
+    try{await api('/api/admin/erstellen','POST',{titel:$('titel').value,beschreibung:$('beschreibung').value,
+      option1:$('option1').value,option2:$('option2').value,dauerMinuten:$('dauer').value},true);
+      meldung('Neue Abstimmung erstellt und gestartet');$('adminForm').reset();await lade();
+    }catch(err){meldung(err.message,true)}
+  };
+  lade().then(()=>meldung('Abstimmungen geladen')).catch(e=>meldung(e.message,true));
+</script>
+</body>
+</html>

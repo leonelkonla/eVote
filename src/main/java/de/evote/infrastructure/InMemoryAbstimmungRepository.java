@@ -13,6 +13,8 @@ public final class InMemoryAbstimmungRepository implements AbstimmungRepository 
         return abstimmungen.values().stream()
             .filter(a -> a.status() == Abstimmungsstatus.AKTIV).toList();
     }
+    @Override public synchronized List<Abstimmung> findeAlle() {
+        return List.copyOf(abstimmungen.values());
+    }
     @Override public synchronized void speichere(Abstimmung a) { abstimmungen.put(a.id(), a); }
 }
-
