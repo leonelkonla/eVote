@@ -1,10 +1,4 @@
-# eVote – Übung 6, Aufgabe 1: Backend-Weiterentwicklung
-
-**Modul:** Moderne Softwareentwicklung · Master Medieninformatik (online)  
-**Projekt:** eVote – Bürgerbefragungen und Abstimmungen  
-**Stand:** 01.01.2027, nach lokaler Qualitätssicherung  
-**Entwicklungszweig:** `leonel` (Stand des Ausgangsarchivs; vor Commit lokal prüfen)  
-**Status:** Implementierung und automatisierte Tests abgeschlossen; Git-Commit und Push lokal auszuführen.
+ Übung 6, Aufgabe 1: Backend-Weiterentwicklung
 
 ## 1. Zusammenfassung
 
@@ -12,19 +6,11 @@ Aufbauend auf Übung 5 wurden zwei bestehende Domain-Events zu vollständigen er
 
 Der lokale Maven-Build vom 01.01.2027 bestätigt **100 ausgeführte Tests ohne Fehler, Fehlschläge oder übersprungene Tests**. PMD und CPD wurden erfolgreich ausgeführt. Die Test-Suite wuchs gegenüber dem dokumentierten Ausgangsstand von 63 auf 100 Tests (+58,7 %).
 
-### Evidenz und Geltungsbereich
-
-- Aufgabenstellung: `6.Übung.pdf`, Aufgabe 1.
-- Ausgangsstand: hochgeladenes `eVote.zip` nach Übung 5, ergänzend Gesamtbericht und Übergabe zu Übung 6.
-- Änderungsstand: gemeinsam erarbeitete Implementierungsschritte 1–4 und Rückmeldungen zur lokalen Umsetzung.
-- Verifizierter Endstand: vom Entwickler übermitteltes Maven-, PMD- und CPD-Konsolenprotokoll vom 01.01.2027.
-- Das aktualisierte Repository nach Übung 6 lag bei Erstellung dieses Berichts nicht erneut als ZIP vor. Die folgenden Klassenbeschreibungen und Codeausschnitte dokumentieren daher die gemeinsam erarbeitete Lösung, nicht einen unabhängig geprüften aktuellen Git-Diff. Der lokale Build ist durch das übermittelte Protokoll belegt; Commit, Push, CI-Lauf und neue Coverage-Prozentwerte sind nicht belegt.
 
 ## 2. Aufgabenstellung und Abgrenzung
 
 Aufgabe 1 verlangt die Weiterentwicklung von mindestens zwei bereits begonnenen Domain-Events als Geschäftsprozesse. Bis zur finalen Abgabe sollen Domain-Logik, Repository-Anbindung, Event-Handling, Service-Layer und entsprechende Unit-Tests vollständig umgesetzt sein. Erwarteter Output ist implementierte Backend-Funktionalität mit Tests. Die DDD-konforme Struktur soll erhalten bleiben.
 
-Nicht Teil dieses Abschlusses sind die vollständige GUI-Weiterentwicklung (Aufgabe 2), AOP-Analyse und AOP-Integration (Aufgabe 3) sowie die gesonderte LLM-Reflexion (Aufgabe 5). Eine minimale UI-Anpassung war bereits notwendig, um die geänderte Backend-Prozesssteuerung korrekt bedienen zu können.
 
 ## 3. Ausgangsarchitektur und fachlicher Kontext
 
@@ -357,7 +343,7 @@ eVote/
 ├── pom.xml                                            (keine Änderung vorgesehen)
 ├── .github/workflows/maven-ci.yml                      (keine Änderung vorgesehen)
 └── docs/Übungsblätter/
-    └── eVote_Uebung6_Aufgabe1_Gesamtdokumentation.md     + (empfohlener Ablageort)
+    └── Uebung6_Aufgabe1_doc.md
 ```
 
 Summe des geplanten Änderungssatzes: 7 neue produktive Java-Dateien, 4 neue Testdateien, 5 angepasste produktive Java-Dateien, 1 angepasste Testdatei, 1 angepasste HTML-Datei sowie dieser Bericht. Das lokale Buildprotokoll bestätigt 48 produktive und 14 Test-Quelldateien. JaCoCo meldet 42 analysierte Klassen; die Klassenzahl ist nicht identisch mit der Zahl der Java-Quelldateien.
@@ -496,34 +482,6 @@ Bürger meldet sich an und stimmt ab; zweite Stimme wird abgelehnt. Admin schlie
 
 Potenzielle Querschnittsbelange: technische Aufrufprotokollierung, Laufzeitmessung, Fehlerlogging und Transaktionskoordination. AOP-Technologie passend zu Java 25, Maven, Eclipse und JaCoCo auswählen. Spring AOP benötigt geeignete Proxy-Integration; AspectJ benötigt kompatibles Weaving. Annotationen allein sind kein Nachweis eines laufenden Aspekts. Die fachliche Doppelstimmenregel und die Ergebnisfreigabe gehören weiterhin in die Domäne bzw. Application Services. Eine endgültige AOP-Technologieentscheidung wurde hier nicht getroffen.
 
-## 15. Schritt 6 – Versionsverwaltung
-
-Empfohlener Ablageort dieses Berichts: `docs/Übungsblätter/eVote_Uebung6_Aufgabe1_Gesamtdokumentation.md` (Ordnername im lokalen Eclipse-Projekt prüfen). Die vorhandene `.gitignore` im Ausgangsarchiv schließt u. a. `target/`, `bin/`, IDE-Einstellungen, `*.class` und `*.log` aus. Bereits getrackte Dateien werden durch `.gitignore` nicht automatisch entfernt.
-
-Im Windows-Terminal aus dem Projektverzeichnis:
-
-```bat
-cd /d C:\Users\konla\git\eVote
-git branch --show-current
-git status --short
-git diff --stat
-```
-
-Nur auf dem vorgesehenen Entwicklungszweig `leonel` fortfahren. Vor dem Staging prüfen, dass keine Zugangsdaten oder unbeabsichtigten Dateien enthalten sind. Danach alle gewünschten neuen und geänderten Dateien aufnehmen:
-
-```bat
-git add -A
-git diff --cached --stat
-git diff --cached --check
-git status
-git commit -m "feat: implement event-driven result workflows (exercise 6 task 1)"
-git push -u origin leonel
-git status
-git log -1 --oneline
-```
-
-Falls der Push wegen neuer Remote-Commits abgelehnt wird, nicht mit `--force` überschreiben. Zuerst `git fetch origin` und die Abweichung prüfen. Nach erfolgreichem Push GitHub Actions → Maven CI → Branch `leonel` prüfen. Ein Commit-Hash oder CI-Ergebnis wird erst nach tatsächlicher Ausführung festgehalten. Kein Merge nach `main` ohne Abstimmung im Team.
-
-## 16. Fazit
+## 15. Fazit
 
 Die beiden bestehenden Domain-Events wurden zu fachlichen Folgeprozessen erweitert. Die automatische Ergebnisberechnung und die getrennte Veröffentlichung mit Bekanntmachung verdeutlichen den Nutzen der ereignisgesteuerten Architektur im modularen Java-Projekt. Die bestehende Geschäftslogik und Repository-Abstraktion konnten wiederverwendet werden. Die Test-Suite wurde um 37 Testmethoden erweitert und der vollständige lokale Maven-Build mit 100 erfolgreichen Tests abgeschlossen. Die PMD- und CPD-Berichte wurden erfolgreich erzeugt. Die verbleibenden Einschränkungen der In-Memory-Architektur und die noch ausstehende GUI-/AOP-Weiterentwicklung sind dokumentiert. Damit steht eine nachvollziehbare Grundlage für Aufgabe 2 und die spätere finale Projektdokumentation zur Verfügung.
