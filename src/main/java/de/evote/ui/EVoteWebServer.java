@@ -34,23 +34,55 @@ public final class EVoteWebServer implements AutoCloseable {
     private final AbstimmungsServiceAdapter adapter;
     private final Clock clock;
 
-    /** Keeps routing separate from DDD application orchestration and readonly DTOs. */
-    private record AbstimmungsServiceAdapter(AbstimmungsUebersichtService uebersicht,
-            AbstimmungService verwaltung, StimmabgabeApplicationService stimmen,
-            ErgebnisService ergebnisse) { }
+    /** Keeps routing separate from DDD application orchestration and readonly DTOs. 
+     * Neue anpassungen aus Übungsblatt 6, 01.01.2027
+     * 
+     * */
+	private record AbstimmungsServiceAdapter(
+	        AbstimmungsUebersichtService uebersicht,
+	        AbstimmungService verwaltung,
+	        StimmabgabeApplicationService stimmen,
+	        ErgebnisService ergebnisse,
+	        BekanntmachungService bekanntmachungen) { }
 
-    public EVoteWebServer(int port, NutzerService anmeldung, NutzerRepository nutzer,
-            AbstimmungsUebersichtService uebersicht, AbstimmungService verwaltung,
-            StimmabgabeApplicationService stimmen, ErgebnisService ergebnisse, Clock clock)
-            throws IOException {
-        this.anmeldung = Objects.requireNonNull(anmeldung);
-        this.nutzer = Objects.requireNonNull(nutzer);
-        this.adapter = new AbstimmungsServiceAdapter(uebersicht, verwaltung, stimmen, ergebnisse);
-        this.clock = Objects.requireNonNull(clock);
-        server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), port), 0);
-        server.createContext("/", this::bearbeite);
-        server.setExecutor(threads);
-    }
+
+
+	public EVoteWebServer(
+	        int port,
+	        NutzerService anmeldung,
+	        NutzerRepository nutzer,
+	        AbstimmungsUebersichtService uebersicht,
+	        AbstimmungService verwaltung,
+	        StimmabgabeApplicationService stimmen,
+	        ErgebnisService ergebnisse,
+	        BekanntmachungService bekanntmachungen,
+	        Clock clock) throws IOException {
+	
+	    this.anmeldung = Objects.requireNonNull(anmeldung);
+	    this.nutzer = Objects.requireNonNull(nutzer);
+	
+	    this.adapter = new AbstimmungsServiceAdapter(
+	            uebersicht,
+	            verwaltung,
+	            stimmen,
+	            ergebnisse,
+	            Objects.requireNonNull(bekanntmachungen)
+	    );
+	
+	    this.clock = Objects.requireNonNull(clock);
+	
+	    server = HttpServer.create(
+	            new InetSocketAddress(
+	                    InetAddress.getLoopbackAddress(),
+	                    port
+	            ),
+	            0
+	    );
+	
+	    server.createContext("/", this::bearbeite);
+	    server.setExecutor(threads);
+	}
+
 
     public void start() { server.start(); }
     public int port() { return server.getAddress().getPort(); }
@@ -67,6 +99,8 @@ public final class EVoteWebServer implements AutoCloseable {
             if (pfad.equals("/api/ergebnisse") && methode.equals("GET")) { ergebnis(x); return; }
             if (pfad.equals("/api/admin/erstellen") && methode.equals("POST")) { erstellen(x); return; }
             if (pfad.equals("/api/admin/schliessen") && methode.equals("POST")) { schliessen(x); return; }
+            if (pfad.equals("/api/admin/veroeffentlichen") && methode.equals("POST")) { veroeffentlichen(x);return;}
+            if (pfad.equals("/api/bekanntmachungen") && methode.equals("GET")) { bekanntmachungen(x);return; }
             antwort(x, 404, "{\"fehler\":\"Endpunkt nicht gefunden\"}");
         } catch (DomaenenAusnahme | IllegalArgumentException e) {
             antwort(x, 400, jsonFehler(e.getMessage()));
@@ -176,14 +210,68 @@ public final class EVoteWebServer implements AutoCloseable {
         antwort(x, 201, "{\"id\":" + q(id) + "}");
     }
 
-    private void schliessen(HttpExchange x) throws IOException {
+    private void schliessen(HttpExchange x)
+            throws IOException {
+
         String adminId = admin(x);
-        String id = pflicht(formular(x), "abstimmungId");
-        adapter.verwaltung().schliesseAbstimmung(adminId, id);
-        adapter.ergebnisse().berechneErgebnis(adminId, id);
-        adapter.ergebnisse().veroeffentlicheErgebnis(adminId, id);
-        antwort(x, 200, "{\"meldung\":\"Abstimmung geschlossen und Ergebnis freigegeben\"}");
+
+        String id = pflicht(
+                formular(x), "abstimmungId"
+        );
+
+        adapter.verwaltung().schliesseAbstimmung(
+                adminId, id
+        );
+
+        antwort(x, 200,
+                "{\"meldung\":\"Abstimmung geschlossen "
+                + "und Ergebnis berechnet\"}");
     }
+    
+    /*
+     * Der Administrator muss dafür authentifiziert sein. 
+     * Die fachliche Prüfung der Eigentümerschaft und des Ergebnisstatus erfolgt weiterhin im ErgebnisService.
+     */
+	private void veroeffentlichen(HttpExchange x)
+	        throws IOException {
+	
+	    String adminId = admin(x);
+	
+	    String id = pflicht(
+	            formular(x), "abstimmungId"
+	    );
+	
+	    adapter.ergebnisse().veroeffentlicheErgebnis(
+	            adminId, id
+	    );
+	
+	    antwort(x, 200,
+	            "{\"meldung\":\"Ergebnis veröffentlicht "
+	            + "und Bekanntmachung erstellt\"}");
+	}
+
+
+	private void bekanntmachungen(HttpExchange x)
+	        throws IOException {
+	
+	    StringJoiner eintraege =
+	            new StringJoiner(",", "[", "]");
+	
+	    for (var b : adapter.bekanntmachungen()
+	            .ladeBekanntmachungen()) {
+	
+	        eintraege.add(
+	                "{\"abstimmungId\":"
+	                + q(b.abstimmungId())
+	                + ",\"veroeffentlichtAm\":"
+	                + q(b.veroeffentlichtAm().toString())
+	                + "}"
+	        );
+	    }
+	
+	    antwort(x, 200, eintraege.toString());
+	}
+
 
     private static String pflicht(Map<String, String> f, String k) {
         String v = f.get(k);

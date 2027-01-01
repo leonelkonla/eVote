@@ -1,16 +1,20 @@
+
 package de.evote.application;
 
 import de.evote.domain.abstimmungsverwaltung.*;
+import de.evote.domain.ereignisse.AbstimmungGeschlossen;
 import de.evote.domain.ereignisse.ErgebnisVeroeffentlicht;
 import de.evote.domain.ergebnisauswertung.*;
 import de.evote.domain.gemeinsam.*;
 import de.evote.domain.nutzerverwaltung.*;
 import de.evote.domain.stimmabgabe.*;
+
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Objects;
 
 public final class ErgebnisService {
+
     private final NutzerRepository nutzer;
     private final AbstimmungRepository abstimmungen;
     private final StimmabgabeRepository stimmen;
@@ -20,10 +24,16 @@ public final class ErgebnisService {
     private final EventPublisher events;
     private final Clock clock;
 
-    public ErgebnisService(NutzerRepository nutzer, AbstimmungRepository abstimmungen,
-            StimmabgabeRepository stimmen, ErgebnisRepository ergebnisse,
-            ErgebnisBerechnungsService berechnung, TransaktionsGrenze transaktion,
-            EventPublisher events, Clock clock) {
+    public ErgebnisService(
+            NutzerRepository nutzer,
+            AbstimmungRepository abstimmungen,
+            StimmabgabeRepository stimmen,
+            ErgebnisRepository ergebnisse,
+            ErgebnisBerechnungsService berechnung,
+            TransaktionsGrenze transaktion,
+            EventPublisher events,
+            Clock clock) {
+
         this.nutzer = Objects.requireNonNull(nutzer);
         this.abstimmungen = Objects.requireNonNull(abstimmungen);
         this.stimmen = Objects.requireNonNull(stimmen);
@@ -33,50 +43,178 @@ public final class ErgebnisService {
         this.events = Objects.requireNonNull(events);
         this.clock = Objects.requireNonNull(clock);
     }
-    public Abstimmungsergebnis berechneErgebnis(String adminId, String abstimmungId) {
+
+    /**
+     * Explizite Ergebnisberechnung durch einen Administrator.
+     * Bisheriges Implementiertes bleibt erhalten.
+     */
+    public Abstimmungsergebnis berechneErgebnis(
+            String adminId, String abstimmungId) {
+
         return transaktion.ausfuehren(() -> {
-            Abstimmung abstimmung = pruefeEigentuemerUndAbschluss(adminId, abstimmungId);
-            if (ergebnisse.findeNachAbstimmungId(abstimmungId).isPresent()) {
-                throw new DomaenenAusnahme("Ergebnis bereits berechnet");
+
+            Abstimmung abstimmung =
+                    pruefeEigentuemerUndAbschluss(
+                            adminId, abstimmungId
+                    );
+
+            if (ergebnisse.findeNachAbstimmungId(
+                    abstimmungId).isPresent()) {
+
+                throw new DomaenenAusnahme(
+                        "Ergebnis bereits berechnet"
+                );
             }
-            Abstimmungsergebnis ergebnis = berechnung.berechne(abstimmung,
-                stimmen.ladeStimmzettel(abstimmungId));
-            ergebnisse.speichere(ergebnis);
-            return ergebnis;
+
+            return berechneUndSpeichere(abstimmung);
         });
     }
-    public void veroeffentlicheErgebnis(String adminId, String abstimmungId) {
-        Instant jetzt = transaktion.ausfuehren(() -> {
-            pruefeEigentuemerUndAbschluss(adminId, abstimmungId);
-            Abstimmungsergebnis ergebnis = ergebnisse.findeNachAbstimmungId(abstimmungId)
-                .orElseThrow(() -> new DomaenenAusnahme("Ergebnis noch nicht berechnet"));
-            ergebnisse.speichere(ergebnis.freigeben());
-            return clock.instant();
+
+    /**
+     * Interne, idempotente Verarbeitung des Domain Events.
+     * Nicht als öffentlicher Benutzer-Use-Case gedacht.
+     */
+    public Abstimmungsergebnis verarbeiteAbstimmungGeschlossen(
+            AbstimmungGeschlossen ereignis) {
+
+        Objects.requireNonNull(ereignis);
+
+        return transaktion.ausfuehren(() -> {
+
+            Abstimmung abstimmung =
+                    ladeGeschlosseneAbstimmung(
+                            ereignis.abstimmungId()
+                    );
+
+            return ergebnisse.findeNachAbstimmungId(
+                    abstimmung.id()
+            ).orElseGet(() ->
+                    berechneUndSpeichere(abstimmung)
+            );
         });
-        events.publiziere(new ErgebnisVeroeffentlicht(abstimmungId, jetzt));
     }
-    public Abstimmungsergebnis ladeErgebnis(String abstimmungId) {
-        Abstimmungsergebnis ergebnis = ergebnisse.findeNachAbstimmungId(abstimmungId)
-            .orElseThrow(() -> new DomaenenAusnahme("Ergebnis nicht verfügbar"));
-        if (!ergebnis.veroeffentlicht()) {
-            throw new DomaenenAusnahme("Ergebnis noch nicht veröffentlicht");
-        }
+
+    /**
+     * Gemeinsame Berechnungslogik.
+     */
+    private Abstimmungsergebnis berechneUndSpeichere(
+            Abstimmung abstimmung) {
+
+        Abstimmungsergebnis ergebnis =
+                berechnung.berechne(
+                        abstimmung,
+                        stimmen.ladeStimmzettel(
+                                abstimmung.id()
+                        )
+                );
+
+        ergebnisse.speichere(ergebnis);
+
         return ergebnis;
     }
-    private Abstimmung pruefeEigentuemerUndAbschluss(String adminId, String abstimmungId) {
-        Nutzer konto = nutzer.findeNachId(adminId)
-            .orElseThrow(() -> new DomaenenAusnahme("Administrator nicht gefunden"));
-        if (!(konto instanceof Administrator)) {
-            throw new DomaenenAusnahme("Administratorberechtigung fehlt");
+
+    public void veroeffentlicheErgebnis(
+            String adminId, String abstimmungId) {
+
+        Instant jetzt = transaktion.ausfuehren(() -> {
+
+            pruefeEigentuemerUndAbschluss(
+                    adminId, abstimmungId
+            );
+
+            Abstimmungsergebnis ergebnis =
+                    ergebnisse.findeNachAbstimmungId(
+                            abstimmungId
+                    ).orElseThrow(() ->
+                            new DomaenenAusnahme(
+                                    "Ergebnis noch nicht berechnet"
+                            )
+                    );
+
+            ergebnisse.speichere(ergebnis.freigeben());
+
+            return clock.instant();
+        });
+
+        events.publiziere(
+                new ErgebnisVeroeffentlicht(
+                        abstimmungId, jetzt
+                )
+        );
+    }
+
+    public Abstimmungsergebnis ladeErgebnis(
+            String abstimmungId) {
+
+        Abstimmungsergebnis ergebnis =
+                ergebnisse.findeNachAbstimmungId(
+                        abstimmungId
+                ).orElseThrow(() ->
+                        new DomaenenAusnahme(
+                                "Ergebnis nicht verfügbar"
+                        )
+                );
+
+        if (!ergebnis.veroeffentlicht()) {
+            throw new DomaenenAusnahme(
+                    "Ergebnis noch nicht veröffentlicht"
+            );
         }
-        Abstimmung a = abstimmungen.findeNachId(abstimmungId)
-            .orElseThrow(() -> new DomaenenAusnahme("Abstimmung nicht gefunden"));
-        if (!a.administratorId().equals(adminId)) {
-            throw new DomaenenAusnahme("Administrator ist nicht Eigentümer");
+
+        return ergebnis;
+    }
+
+    private Abstimmung ladeGeschlosseneAbstimmung(
+            String abstimmungId) {
+
+        Abstimmung abstimmung =
+                abstimmungen.findeNachId(abstimmungId)
+                        .orElseThrow(() ->
+                                new DomaenenAusnahme(
+                                        "Abstimmung nicht gefunden"
+                                )
+                        );
+
+        if (abstimmung.status()
+                != Abstimmungsstatus.GESCHLOSSEN) {
+
+            throw new DomaenenAusnahme(
+                    "Ergebnis erst nach Abschluss erlaubt"
+            );
         }
-        if (a.status() != Abstimmungsstatus.GESCHLOSSEN) {
-            throw new DomaenenAusnahme("Ergebnis erst nach Abschluss erlaubt");
+
+        return abstimmung;
+    }
+
+    private Abstimmung pruefeEigentuemerUndAbschluss(
+            String adminId, String abstimmungId) {
+
+        Nutzer konto =
+                nutzer.findeNachId(adminId)
+                        .orElseThrow(() ->
+                                new DomaenenAusnahme(
+                                        "Administrator nicht gefunden"
+                                )
+                        );
+
+        if (!(konto instanceof Administrator)
+                || !konto.istEmailVerifiziert()) {
+
+            throw new DomaenenAusnahme(
+                    "Administratorberechtigung fehlt"
+            );
         }
-        return a;
+
+        Abstimmung abstimmung =
+                ladeGeschlosseneAbstimmung(abstimmungId);
+
+        if (!abstimmung.administratorId().equals(adminId)) {
+
+            throw new DomaenenAusnahme(
+                    "Administrator ist nicht Eigentümer"
+            );
+        }
+
+        return abstimmung;
     }
 }

@@ -121,14 +121,57 @@
         };
         artikel.append(b);
       }
-      if(rolle==='ADMIN' && a.status==='AKTIV'){
-        const b=element('button','Schließen & Ergebnis freigeben');
-        b.onclick=async()=>{
-          b.disabled=true;
-          try{await api('/api/admin/schliessen','POST',{abstimmungId:a.id},true);meldung('Abstimmung geschlossen und Ergebnis freigegeben');await lade()}
-          catch(err){meldung(err.message,true)}finally{b.disabled=false}
-        };artikel.append(b);
-      }
+	  /*
+	  *Admin-Aktionen voneinander trennen
+	  */
+	  if (rolle === 'ADMIN' && a.status === 'AKTIV') {
+	      const b = element(
+	          'button',
+	          'Abstimmung schließen'
+	      );
+	      b.onclick = async () => {
+	          b.disabled = true;
+	          try {
+	              const r = await api(
+	                  '/api/admin/schliessen',
+	                  'POST',
+	                  {abstimmungId: a.id},
+	                  true
+	              );
+	              meldung(r.meldung);
+	              await lade();
+	          } catch (err) {
+	              meldung(err.message, true);
+	          } finally {
+	              b.disabled = false;
+	          }
+	      };
+	      artikel.append(b);
+	  }
+	  if (rolle === 'ADMIN' && a.status === 'GESCHLOSSEN') {
+	      const b = element(
+	          'button',
+	          'Ergebnis veröffentlichen'
+	      );
+	      b.onclick = async () => {
+	          b.disabled = true;
+	          try {
+	              const r = await api(
+	                  '/api/admin/veroeffentlichen',
+	                  'POST',
+	                  {abstimmungId: a.id},
+	                  true
+	              );
+	              meldung(r.meldung);
+	              await lade();
+	          } catch (err) {
+	              meldung(err.message, true);
+	          } finally {
+	              b.disabled = false;
+	          }
+	      };
+	      artikel.append(b);
+	  }
       container.append(artikel);
     }
   }
