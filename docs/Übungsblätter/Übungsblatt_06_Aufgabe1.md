@@ -1,6 +1,4 @@
- Übung 6, Aufgabe 1: Backend-Weiterentwicklung
-
-## 1. Zusammenfassung
+## 1. Übung 6, Aufgabe 1: Backend-Weiterentwicklung
 
 Aufbauend auf Übung 5 wurden zwei bestehende Domain-Events zu vollständigen ereignisgesteuerten Geschäftsprozessen weiterentwickelt. `AbstimmungGeschlossen` löst die automatische Berechnung und interne Speicherung des Abstimmungsergebnisses aus. `ErgebnisVeroeffentlicht` löst nach expliziter administrativer Freigabe die Erstellung einer öffentlichen Bekanntmachung aus. Ein erweiterter synchroner In-Memory-Event-Publisher verbindet die fachlichen Services mit typisierten Event-Handlern. Die bestehenden Bounded Contexts und die Plain-Java-/Maven-Architektur bleiben erhalten.
 
@@ -36,7 +34,7 @@ Die Auswahl der letzten beiden Events ergibt einen zusammenhängenden Lebenszykl
 
 Vorher speicherte der Event-Publisher Ereignisse lediglich in einer Liste. Der HTTP-Adapter schloss die Abstimmung, berechnete das Ergebnis explizit und veröffentlichte es sofort. Nachher übernehmen Handler die automatischen Folgeaktionen, während die Freigabe eine getrennte administrative Aktion ist.
 
-## 4. Architekturentscheidungen (ADR-Kurzfassung)
+## 4. Architekturentscheidungen
 
 | ID | Entscheidung | Begründung / Konsequenz |
 |---|---|---|
@@ -457,31 +455,7 @@ Weitere verwendete Patterns: Repository, Observer/Event Dispatcher, Adapter, App
 
 Sicherheitsrelevante Regeln bleiben im Backend. Der interne Event-Handler darf nicht als frei aufrufbarer HTTP-Endpunkt verfügbar werden. Bei späterem Logging keine Passwörter, Sitzungstokens, Stimmzettel oder Zuordnung von Bürgern zu Stimmen protokollieren.
 
-## 14. Übergabe an Aufgabe 2 – Frontend-Weiterentwicklung
 
-### Ausgangspunkt
-
-`WebMain.java` startet die lokale Web-Demo. Die Oberfläche liegt in `src/main/resources/ui/index.html` (HTML, CSS, JavaScript ohne zusätzliches Frontend-Framework). Der HTTP-Adapter `EVoteWebServer.java` verwendet den JDK-HTTP-Server. Demo-Adresse: `http://127.0.0.1:8080`. Die vorhandenen Demo-Konten aus Übung 5 bleiben die Testgrundlage; keine realen Zugangsdaten verwenden.
-
-### Empfohlener Arbeitsplan
-
-1. Aktuellen `src`-Stand einschließlich der Änderungen aus Aufgabe 1 prüfen. Nicht erneut die alten Übung-5-Dateien über die neuen Implementierungen kopieren.
-2. Ergebnisstatus eindeutig modellieren: aktiv, geschlossen/ausstehend, berechnet/intern, veröffentlicht. Die Möglichkeit einer fehlgeschlagenen Berechnung berücksichtigen.
-3. Übersicht um einen geeigneten Freigabestatus ergänzen, ohne unveröffentlichte Stimmenzahlen öffentlich preiszugeben. Bei Bedarf berechtigten Admin-Lese-Use-Case für interne Vorschau entwickeln; Eigentümerprüfung und Rollenprüfung serverseitig erzwingen.
-4. Admin-Aktionen abhängig vom tatsächlichen Status und Berechtigung anzeigen. Schließung und Freigabe getrennt halten; Bestätigungen, Ladezustände und aussagekräftige Fehler behandeln.
-5. Bekanntmachungsbereich mit `GET /api/bekanntmachungen` integrieren. Titel über die Abstimmungsübersicht zuordnen und auf das freigegebene Ergebnis verweisen. Sichere Textdarstellung statt ungeprüfter HTML-Injektion.
-6. Formulare, Pflichtfelder, Zeitraum und Antwortoptionen mit verständlichen Rückmeldungen validieren; verbindliche Validierung weiterhin im Backend.
-7. Responsive Layout, Tastaturbedienung und konsistentes Fehlerhandling verbessern.
-8. Tests für neue HTTP-Verträge, Berechtigungsgrenzen und Fehlerfälle ergänzen. Browserdurchlauf und `mvn clean verify` wiederholen.
-
-### Abnahmeszenario für die GUI
-
-Bürger meldet sich an und stimmt ab; zweite Stimme wird abgelehnt. Admin schließt die Abstimmung; Ergebnis wird intern berechnet und bleibt für öffentliche Abrufe unsichtbar. Admin prüft und veröffentlicht das Ergebnis. Bürger sieht das freigegebene Ergebnis und genau eine öffentliche Bekanntmachung. Zweite Freigabe bzw. wiederholtes Event erzeugt keine zusätzliche Bekanntmachung. Fehlerzustände werden verständlich angezeigt. Diese Checkliste ist eine Zielvorgabe für Aufgabe 2, kein separat belegter Browser-Testbericht.
-
-### Vorbereitung auf Aufgabe 3
-
-Potenzielle Querschnittsbelange: technische Aufrufprotokollierung, Laufzeitmessung, Fehlerlogging und Transaktionskoordination. AOP-Technologie passend zu Java 25, Maven, Eclipse und JaCoCo auswählen. Spring AOP benötigt geeignete Proxy-Integration; AspectJ benötigt kompatibles Weaving. Annotationen allein sind kein Nachweis eines laufenden Aspekts. Die fachliche Doppelstimmenregel und die Ergebnisfreigabe gehören weiterhin in die Domäne bzw. Application Services. Eine endgültige AOP-Technologieentscheidung wurde hier nicht getroffen.
-
-## 15. Fazit
+## 14. Fazit
 
 Die beiden bestehenden Domain-Events wurden zu fachlichen Folgeprozessen erweitert. Die automatische Ergebnisberechnung und die getrennte Veröffentlichung mit Bekanntmachung verdeutlichen den Nutzen der ereignisgesteuerten Architektur im modularen Java-Projekt. Die bestehende Geschäftslogik und Repository-Abstraktion konnten wiederverwendet werden. Die Test-Suite wurde um 37 Testmethoden erweitert und der vollständige lokale Maven-Build mit 100 erfolgreichen Tests abgeschlossen. Die PMD- und CPD-Berichte wurden erfolgreich erzeugt. Die verbleibenden Einschränkungen der In-Memory-Architektur und die noch ausstehende GUI-/AOP-Weiterentwicklung sind dokumentiert. Damit steht eine nachvollziehbare Grundlage für Aufgabe 2 und die spätere finale Projektdokumentation zur Verfügung.
